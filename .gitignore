@@ -1,0 +1,9 @@
+library/
+.uploadboard-youtube/
+android/keystore/
+android/build/
+__pycache__/
+*.py[cod]
+*.log
+.DS_Store
+Thumbs.db
