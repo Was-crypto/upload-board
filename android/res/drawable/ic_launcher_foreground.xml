@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- coral offset shadow -->
+    <path
+        android:fillColor="#FF4F3F"
+        android:pathData="M38,38 h44 a11,11 0 0 1 11,11 v33 a11,11 0 0 1 -11,11 h-44 a11,11 0 0 1 -11,-11 v-33 a11,11 0 0 1 11,-11 z" />
+    <!-- ink box -->
+    <path
+        android:fillColor="#17181B"
+        android:pathData="M34,34 h44 a11,11 0 0 1 11,11 v33 a11,11 0 0 1 -11,11 h-44 a11,11 0 0 1 -11,-11 v-33 a11,11 0 0 1 11,-11 z" />
+    <!-- yellow play triangle -->
+    <path
+        android:fillColor="#FFC83D"
+        android:pathData="M48.5,45 L70,61.5 L48.5,78 Z" />
+</vector>

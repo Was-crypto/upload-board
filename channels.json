@@ -1,0 +1,43 @@
+{
+  "_help": "This file defines the channels on your board. Copy the example below to add more channels, then restart Upload Board. See README.md for every field. The phone app uses the copy of this file that was bundled when the APK was built.",
+  "channels": [
+    {
+      "id": "my-channel",
+      "name": "My Channel",
+      "short": "M",
+      "handle": "@YourChannel",
+      "url": "https://www.youtube.com/@YourChannel",
+      "about": "A short line about what your channel makes. Shown when you create a new box.",
+      "blurb": "e.g. Quick tips, how-tos and behind-the-scenes",
+      "tip": "My Channel: Shorts format, #Shorts title helper and the quick-tip caption template are on. Edit channels.json to make this your own channel.",
+      "titlePlaceholder": "e.g. 3 Quick Tips for Better Videos #Shorts",
+      "captionPlaceholder": "Hook → 2–3 sentence explanation → question for viewers → hashtags",
+      "shorts": true,
+      "category": "Howto & Style",
+      "titleSuffix": " #Shorts",
+      "bg": "#dedcff",
+      "fg": "#302a7a",
+      "dot": "#6c5ce7",
+      "strong": "#3b2fb3",
+      "tint": "#f3f1ff",
+      "line": "#c4bdf5",
+      "dark": {
+        "bg": "#26224a",
+        "fg": "#d3ceff",
+        "dot": "#8b7bff",
+        "strong": "#5444d6",
+        "tint": "#1a1830",
+        "line": "#3c3470"
+      },
+      "defaultTags": "shorts, how to, tips, tutorial, mychannel",
+      "templates": [
+        {
+          "id": "quick-tip",
+          "name": "Quick tip",
+          "hint": "Hook → the tip in 2–3 sentences → question for viewers → hashtags",
+          "text": "[Hook: the surprising tip or result in one line]\n\n[Explain the tip in 2–3 short sentences. Add one concrete detail — a number, a rule, or a common mistake.]\n\n[Ask viewers a quick question]? Let me know in the comments!\n\n#Shorts #YourTopic #Tips"
+        }
+      ]
+    }
+  ]
+}

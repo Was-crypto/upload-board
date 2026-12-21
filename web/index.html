@@ -1,0 +1,586 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>Upload Board</title>
+  <script>
+    // Apply the saved theme before the page paints so there is no flash.
+    (function () {
+      try {
+        var saved = localStorage.getItem("uploadboard-theme");
+        var dark = saved ? saved === "dark" : Boolean(window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches);
+        if (dark) document.documentElement.dataset.theme = "dark";
+      } catch (err) { /* ignore */ }
+    })();
+  </script>
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/static/styles.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a class="brand" href="/" aria-label="Upload Board home">
+        <span class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="22" height="22" fill="none"><rect x="3.5" y="5" width="17" height="14" rx="3.2" stroke="currentColor" stroke-width="2"/><path d="M10 9.2v5.6l5-2.8-5-2.8Z" fill="currentColor"/></svg>
+        </span>
+        <span class="brand-text">
+          <strong>Upload Board</strong>
+          <small id="brandSub">one box per video</small>
+        </span>
+      </a>
+
+      <div class="topbar-actions">
+        <label class="search" for="searchInput">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" aria-hidden="true"><circle cx="11" cy="11" r="6.5" stroke="currentColor" stroke-width="2"/><path d="m16 16 4.2 4.2" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+          <input id="searchInput" type="search" placeholder="Search titles, captions, tags…" autocomplete="off">
+          <kbd>/</kbd>
+        </label>
+        <button class="btn btn-primary" id="syncPcBtn" type="button" title="Save your phone boxes to your PC" hidden>
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" aria-hidden="true"><path d="M12 15.5V5.5m0 0-4 4m4-4 4 4" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M4.5 15v2.4a2 2 0 0 0 2 2h11a2 2 0 0 0 2-2V15" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+          <span class="btn-text">Sync<span class="sync-long"> to PC</span></span>
+        </button>
+        <button class="btn btn-ghost" id="youtubeSettingsBtn" type="button" title="Automatic upload to YouTube (optional)" hidden>
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" aria-hidden="true"><rect x="2.5" y="5.5" width="19" height="13" rx="4" stroke="currentColor" stroke-width="1.9"/><path d="M10 9.4v5.2l4.6-2.6L10 9.4Z" fill="currentColor"/></svg>
+          <span class="btn-text">YouTube</span>
+        </button>
+        <button class="btn btn-ghost btn-icon" id="themeBtn" type="button" title="Switch to dark theme" aria-label="Switch to dark theme" aria-pressed="false">
+          <svg class="theme-icon theme-icon-moon" viewBox="0 0 24 24" width="18" height="18" fill="none" aria-hidden="true"><path d="M20 14.2A8.2 8.2 0 0 1 9.8 4a8.5 8.5 0 1 0 10.2 10.2Z" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"/></svg>
+          <svg class="theme-icon theme-icon-sun" viewBox="0 0 24 24" width="18" height="18" fill="none" aria-hidden="true"><circle cx="12" cy="12" r="4.2" stroke="currentColor" stroke-width="1.9"/><path d="M12 2.8v2.4M12 18.8v2.4M2.8 12h2.4M18.8 12h2.4M5.5 5.5l1.7 1.7M16.8 16.8l1.7 1.7M18.5 5.5l-1.7 1.7M7.2 16.8l-1.7 1.7" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></svg>
+        </button>
+        <button class="btn btn-ghost" id="openLibraryBtn" type="button" title="Open the library folder on this computer" aria-label="Open library folder">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" aria-hidden="true"><path d="M3.5 7.5a2 2 0 0 1 2-2h4l2 2.2h7a2 2 0 0 1 2 2v7.8a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2V7.5Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>
+          <span class="btn-text">Library folder</span>
+        </button>
+        <button class="btn btn-primary" id="newVideoBtn" type="button">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" aria-hidden="true"><path d="M12 5.5v13M5.5 12h13" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
+          <span>New video</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <section class="hero" aria-labelledby="heroTitle">
+      <div class="hero-copy">
+        <p class="eyebrow"><span class="eyebrow-dot"></span>YouTube upload desk</p>
+        <h1 id="heroTitle">Every video gets its own <span class="marker">box.</span></h1>
+        <p class="hero-sub">One box per video for every channel: clip, cover, title, caption and tags. Pick a channel and the box gets its format, category, starter tags and caption template ready — then copy each piece straight into YouTube Studio. Everything stays private — no account, no cloud.</p>
+      </div>
+      <div class="hero-stats" aria-label="Board summary">
+        <div class="stat-tile stat-tile-total">
+          <span class="stat-label">Video boxes</span>
+          <strong id="statTotal">0</strong>
+        </div>
+        <div class="stat-tile stat-tile-ready">
+          <span class="stat-label">Upload-ready</span>
+          <strong id="statReady">0</strong>
+        </div>
+        <div class="stat-tile stat-tile-published">
+          <span class="stat-label">Published</span>
+          <strong id="statPublished">0</strong>
+        </div>
+      </div>
+    </section>
+
+    <section class="channel-tabs" id="channelTabs" role="group" aria-label="Filter by channel"></section>
+
+    <section class="toolbar" aria-label="Board controls">
+      <div class="filters" id="statusFilters" role="group" aria-label="Filter by status"></div>
+      <div class="toolbar-right">
+        <label class="sort" for="sortSelect">
+          <span>Sort</span>
+          <select id="sortSelect">
+            <option value="updated">Recently updated</option>
+            <option value="created">Newest first</option>
+            <option value="title">Title A–Z</option>
+            <option value="publish">Publish date</option>
+          </select>
+        </label>
+        <a class="tool-link" id="exportCsvLink" href="/api/export.csv" download="upload-plan.csv" title="Download all boxes as a spreadsheet">Export CSV</a>
+        <a class="tool-link" id="backupLink" href="/api/backup.json" download="upload-board-backup.json" title="Download all text and settings as a backup file">Backup JSON</a>
+      </div>
+    </section>
+
+    <section id="board" class="board" aria-live="polite" aria-label="Video boxes"></section>
+
+    <section id="emptyState" class="empty" hidden>
+      <div class="empty-art" aria-hidden="true">
+        <div class="empty-box empty-box-back"></div>
+        <div class="empty-box empty-box-mid"></div>
+        <div class="empty-box empty-box-front">
+          <span class="empty-play"><svg viewBox="0 0 24 24" width="26" height="26" fill="currentColor"><path d="M8.5 5.8v12.4L19 12 8.5 5.8Z"/></svg></span>
+        </div>
+      </div>
+      <h2 id="emptyTitle">No video boxes yet</h2>
+      <p id="emptyText">Create a box for each video you want to upload. Or drop video clips anywhere on this page — each clip gets its own box automatically.</p>
+      <div class="empty-actions">
+        <button class="btn btn-primary btn-large" id="emptyAction" type="button">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" aria-hidden="true"><path d="M12 5.5v13M5.5 12h13" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
+          <span id="emptyActionText">Create your first box</span>
+        </button>
+        <button class="btn btn-ghost btn-large" id="emptyClear" type="button" hidden>Clear search &amp; filters</button>
+      </div>
+      <p class="empty-tip">Tip: each box becomes <code>library/&lt;box&gt;/</code> with the clip, thumbnail, <code>TITLE.txt</code>, <code>CAPTION.txt</code> and <code>TAGS.txt</code>.</p>
+    </section>
+
+    <footer class="foot">
+      <span><span id="footPrefix">Saved in </span><code id="libraryPath">library</code></span>
+      <span class="foot-sep" aria-hidden="true">•</span>
+      <span>Files are real folders, so you can copy or back them up any time.</span>
+    </footer>
+  </main>
+
+  <!-- Drop overlay for quickly creating boxes from clips -->
+  <div id="dropOverlay" class="drop-overlay" hidden aria-hidden="true">
+    <div class="drop-card">
+      <div class="drop-icon">
+        <svg viewBox="0 0 24 24" width="44" height="44" fill="none"><path d="M12 16V6m0 0-4 4m4-4 4 4" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><path d="M4.5 15.5v2.2a2 2 0 0 0 2 2h11a2 2 0 0 0 2-2v-2.2" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
+      </div>
+      <strong>Drop your clips</strong>
+      <span>Each video becomes its own box, with the title taken from the file name.</span>
+    </div>
+  </div>
+
+  <!-- Import progress banner (dropped clips) -->
+  <div id="importBanner" class="import-banner" hidden role="status" aria-live="polite">
+    <div class="import-top">
+      <strong id="importBannerText">Adding clips…</strong>
+      <span id="importBannerCount"></span>
+    </div>
+    <div class="import-file" id="importBannerFile"></div>
+    <div class="progress-track progress-track-dark"><div class="progress-bar" id="importBannerBar"></div></div>
+  </div>
+
+  <!-- Editor -->
+  <dialog id="editorDialog" class="editor-dialog" aria-labelledby="editorHeading">
+    <div class="editor-shell">
+      <header class="editor-head">
+        <button id="editorBack" class="icon-btn" type="button" aria-label="Back to the board" title="Back to the board">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" aria-hidden="true"><path d="M14.5 5.5 8 12l6.5 6.5" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
+        <div class="editor-head-title">
+          <h2 id="editorHeading" class="sr-only">Edit video box</h2>
+          <span id="editorStatusBadge" class="status-badge status-idea"></span>
+          <span id="saveState" class="save-state" role="status" aria-live="polite">Saved</span>
+        </div>
+        <div class="editor-head-actions">
+          <button id="openFolderBtn" class="btn btn-small btn-ghost" type="button" title="Open this box folder" aria-label="Open this box folder">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" aria-hidden="true"><path d="M3.5 7.5a2 2 0 0 1 2-2h4l2 2.2h7a2 2 0 0 1 2 2v7.8a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2V7.5Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>
+            <span class="btn-text">Open folder</span>
+          </button>
+          <button id="duplicateBtn" class="btn btn-small btn-ghost" type="button" title="Duplicate this box (text and settings only)" aria-label="Duplicate this box">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" aria-hidden="true"><rect x="8.5" y="8.5" width="11" height="11" rx="2.2" stroke="currentColor" stroke-width="1.8"/><path d="M15.5 5.5v-1a2 2 0 0 0-2-2h-8a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h1" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+            <span class="btn-text">Duplicate</span>
+          </button>
+          <button id="deleteBtn" class="btn btn-small btn-danger-ghost" type="button" title="Delete this box" aria-label="Delete this box">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" aria-hidden="true"><path d="M4.5 7h15M9.5 7V4.8h5V7m-7.5 0 .8 12.2h8.4L17 7M10 10.5v5.5m4-5.5v5.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            <span class="btn-text">Delete</span>
+          </button>
+          <span class="head-divider" aria-hidden="true"></span>
+          <button id="editorClose" class="icon-btn" type="button" aria-label="Close editor" title="Close editor">
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
+          </button>
+        </div>
+      </header>
+
+      <div class="editor-body" id="editorBody">
+        <!-- LEFT: clip, thumbnail, checklist, preview -->
+        <section class="editor-left" aria-label="Clip, thumbnail and upload kit">
+
+          <article class="panel stage-panel">
+            <div class="panel-head">
+              <h2><span class="step">1</span>Video clip</h2>
+              <span id="clipMeta" class="meta-line">No clip yet</span>
+            </div>
+
+            <div id="clipStage" class="clip-stage">
+              <div id="clipEmpty" class="stage-empty" role="button" tabindex="0" aria-label="Choose a video clip">
+                <span class="stage-empty-icon" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" width="28" height="28" fill="currentColor"><path d="M8 5.5v13L19 12 8 5.5Z"/></svg>
+                </span>
+                <strong>Drop your video clip here</strong>
+                <span>or click to choose a file</span>
+                <span class="fake-btn">Choose clip</span>
+              </div>
+              <video id="clipVideo" controls playsinline preload="metadata" hidden></video>
+              <div id="clipUnplayable" class="stage-note" hidden>
+                <span class="stage-note-icon" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" width="30" height="30" fill="none"><rect x="3.5" y="5" width="17" height="14" rx="3" stroke="currentColor" stroke-width="1.8"/><path d="M9 9.5v5l4.5-2.5L9 9.5Z" fill="currentColor" opacity=".85"/></svg>
+                </span>
+                <strong>Preview is not available for this format</strong>
+                <span>The clip is saved in this box and ready to upload.</span>
+              </div>
+              <div id="clipProgress" class="progress-overlay" hidden>
+                <strong id="clipProgressText">Uploading clip… 0%</strong>
+                <div class="progress-track"><div class="progress-bar" id="clipProgressBar"></div></div>
+                <span class="progress-note">Keep this window open while the copy is saved.</span>
+              </div>
+            </div>
+
+            <div class="stage-actions" id="clipActions" hidden>
+              <button id="replaceClipBtn" class="btn btn-small" type="button">Replace clip</button>
+              <button id="captureFrameBtn" class="btn btn-small" type="button">
+                <svg viewBox="0 0 24 24" width="15" height="15" fill="none" aria-hidden="true"><rect x="3.5" y="6" width="17" height="13" rx="2.5" stroke="currentColor" stroke-width="1.8"/><circle cx="12" cy="12.5" r="3.2" stroke="currentColor" stroke-width="1.8"/><path d="M8.5 6l1.3-1.8h4.4L15.5 6" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>
+                Use a frame as thumbnail
+              </button>
+              <button id="removeClipBtn" class="btn btn-small btn-danger-ghost" type="button">Remove clip</button>
+            </div>
+            <p class="hint">MP4 (H.264) and WEBM play right here. MOV may play too. Other formats are still saved in the box — you just can’t preview them in the browser.</p>
+          </article>
+
+          <article class="panel thumb-panel">
+            <div class="panel-head">
+              <h2><span class="step">2</span>Thumbnail</h2>
+              <span id="thumbMeta" class="meta-line">1280 × 720 (16:9) works best</span>
+            </div>
+            <div class="thumb-row">
+              <div id="thumbDrop" class="thumb-preview" role="button" tabindex="0" aria-label="Upload or drop a thumbnail image">
+                <img id="thumbImg" alt="Video thumbnail preview" hidden>
+                <div id="thumbEmpty" class="thumb-empty">
+                  <svg viewBox="0 0 24 24" width="26" height="26" fill="none" aria-hidden="true"><rect x="3.5" y="5" width="17" height="14" rx="3" stroke="currentColor" stroke-width="1.8"/><circle cx="9" cy="10" r="1.6" fill="currentColor"/><path d="m5.5 17 4.7-4.6 3.1 3 2.2-2.1 3 3.2" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                  <strong>Drop a thumbnail image</strong>
+                  <span>JPG, PNG or GIF · click to choose</span>
+                </div>
+                <div id="thumbProgress" class="progress-overlay" hidden>
+                  <strong id="thumbProgressText">Uploading… 0%</strong>
+                  <div class="progress-track"><div class="progress-bar" id="thumbProgressBar"></div></div>
+                </div>
+              </div>
+              <div class="thumb-side">
+                <button id="uploadThumbBtn" class="btn btn-small" type="button">Upload image</button>
+                <button id="frameThumbBtn" class="btn btn-small" type="button">Use a video frame</button>
+                <button id="removeThumbBtn" class="btn btn-small btn-danger-ghost" type="button" hidden>Remove</button>
+              </div>
+            </div>
+            <p id="thumbWarning" class="warn-text" hidden></p>
+          </article>
+
+          <article class="panel ready-panel">
+            <div class="panel-head">
+              <h2><span class="step">3</span>Upload kit</h2>
+              <span id="readyPill" class="ready-pill">0 missing</span>
+            </div>
+            <ul id="readyList" class="ready-list"></ul>
+            <div class="ready-foot">
+              <p id="readyHint" class="hint">Add the missing items to make this box upload-ready.</p>
+              <button id="markReadyBtn" class="btn btn-small btn-primary" type="button" hidden>Move to Ready to upload</button>
+            </div>
+          </article>
+
+          <article class="panel yt-panel">
+            <div class="panel-head">
+              <h2><span class="step">4</span>YouTube preview</h2>
+              <span class="meta-line">rough look, not exact</span>
+            </div>
+            <div class="yt-card">
+              <div class="yt-thumb">
+                <img id="ytThumb" alt="" hidden>
+                <div id="ytThumbFallback" class="yt-thumb-fallback">
+                  <svg viewBox="0 0 24 24" width="34" height="34" fill="none" aria-hidden="true"><rect x="2.5" y="5.5" width="19" height="13" rx="3.5" stroke="currentColor" stroke-width="1.8"/><path d="M10 9.3v5.4l4.7-2.7L10 9.3Z" fill="currentColor"/></svg>
+                </div>
+                <span id="ytDuration" class="yt-duration" hidden></span>
+              </div>
+              <div class="yt-info">
+                <div class="yt-avatar" id="ytAvatar" aria-hidden="true">Y</div>
+                <div class="yt-text">
+                  <h3 id="ytTitle">Your title will show here</h3>
+                  <p id="ytMeta">Your channel · Just now</p>
+                </div>
+                <span class="yt-dots" aria-hidden="true">⋮</span>
+              </div>
+            </div>
+          </article>
+        </section>
+
+        <!-- RIGHT: details -->
+        <section class="editor-right" aria-label="Title, caption and YouTube details">
+          <article class="panel details-panel">
+            <div class="channel-pick">
+              <div class="segmented channel-toggle" id="channelToggle" role="group" aria-label="Channel for this video"></div>
+              <p id="channelTip" class="hint channel-tip"></p>
+            </div>
+
+            <div class="quick-row">
+              <label class="mini-field">
+                <span>Status</span>
+                <select id="statusSelect">
+                  <option value="idea">Idea</option>
+                  <option value="filming">Filming</option>
+                  <option value="editing">Editing</option>
+                  <option value="ready">Ready to upload</option>
+                  <option value="scheduled">Scheduled</option>
+                  <option value="published">Published</option>
+                </select>
+              </label>
+              <div class="mini-field format-field">
+                <span>Format</span>
+                <div class="segmented" id="formatToggle" role="group" aria-label="Video format">
+                  <button type="button" data-shorts="false" class="active" aria-pressed="true">Long video</button>
+                  <button type="button" data-shorts="true" aria-pressed="false">Short</button>
+                </div>
+              </div>
+            </div>
+
+            <label class="field" for="titleInput">
+              <span class="field-label"><span>Title</span><span id="titleCount" class="counter">0 / 100</span></span>
+              <input id="titleInput" class="title-input" type="text" maxlength="300" placeholder="Write a clear, clickable title…" autocomplete="off" spellcheck="true">
+            </label>
+            <div class="field-tools title-tools" id="titleTools">
+              <span id="titleHint" class="hint-inline"></span>
+              <button id="addShortsBtn" class="link-btn" type="button" hidden>Add #Shorts to title</button>
+            </div>
+
+            <label class="field" for="captionInput">
+              <span class="field-label"><span>Caption <em>(the description under your video)</em></span><span id="captionCount" class="counter">0 / 5,000</span></span>
+              <textarea id="captionInput" rows="10" maxlength="30000" placeholder="Start with a one-line hook, then add what viewers will learn, links, timestamps and hashtags…" spellcheck="true"></textarea>
+            </label>
+            <div class="field-tools">
+              <button id="captionTemplateBtn" class="link-btn" type="button">Insert caption template</button>
+              <span class="hint-inline">Only the first 2 lines show before “…more”</span>
+            </div>
+            <div id="templateMenu" class="template-menu" role="menu" aria-label="Caption templates" hidden></div>
+
+            <label class="field" for="tagsInput">
+              <span class="field-label"><span>Tags <em>(optional — separate with commas)</em></span><span id="tagsCount" class="counter">0 / 500</span></span>
+              <input id="tagsInput" type="text" maxlength="2000" placeholder="e.g. youtube tips, how to edit, shorts" autocomplete="off">
+            </label>
+            <div id="tagChips" class="tag-chips" aria-hidden="true"></div>
+          </article>
+
+          <article class="panel more-panel">
+            <details id="moreDetails">
+              <summary>
+                <span>More YouTube settings</span>
+                <span class="summary-hint">visibility, playlist, schedule, subtitles, notes…</span>
+              </summary>
+              <div class="more-grid">
+                <label class="field" for="visibilitySelect">
+                  <span class="field-label"><span>Visibility</span></span>
+                  <select id="visibilitySelect">
+                    <option value="private">Private</option>
+                    <option value="unlisted">Unlisted</option>
+                    <option value="public">Public</option>
+                    <option value="scheduled">Scheduled</option>
+                  </select>
+                </label>
+                <label class="field" for="publishAtInput">
+                  <span class="field-label"><span>Publish date &amp; time <em>(local time)</em></span></span>
+                  <input id="publishAtInput" type="datetime-local">
+                </label>
+                <label class="field" for="playlistInput">
+                  <span class="field-label"><span>Playlist</span></span>
+                  <input id="playlistInput" type="text" maxlength="300" placeholder="e.g. Tutorials" autocomplete="off">
+                </label>
+                <label class="field" for="categorySelect">
+                  <span class="field-label"><span>Category</span></span>
+                  <select id="categorySelect"></select>
+                </label>
+                <label class="field" for="audienceSelect">
+                  <span class="field-label"><span>Audience</span></span>
+                  <select id="audienceSelect">
+                    <option value="all">Made for all</option>
+                    <option value="kids">Made for kids</option>
+                    <option value="not_kids">Not made for kids</option>
+                  </select>
+                </label>
+                <div class="field" id="captionsField">
+                  <span class="field-label"><span>Subtitles / CC file <em>(optional)</em></span></span>
+                  <div class="file-pick">
+                    <button id="uploadCaptionsBtn" class="btn btn-small" type="button">Choose .srt / .vtt</button>
+                    <span id="captionsName" class="meta-line">No file</span>
+                    <button id="removeCaptionsBtn" class="link-btn danger" type="button" hidden>Remove</button>
+                  </div>
+                </div>
+                <label class="field field-full" for="publishedUrlInput">
+                  <span class="field-label"><span>YouTube video link <em>(after upload)</em></span></span>
+                  <input id="publishedUrlInput" type="url" maxlength="500" placeholder="https://youtu.be/…" autocomplete="off">
+                </label>
+                <div class="field-full" id="watchWrap" hidden>
+                  <a id="watchOnYt" class="link-btn" href="#" target="_blank" rel="noopener">Open this video on YouTube ↗</a>
+                </div>
+                <label class="field field-full" for="notesInput">
+                  <span class="field-label"><span>Notes / script ideas</span></span>
+                  <textarea id="notesInput" rows="4" maxlength="20000" placeholder="Hooks, thumbnail ideas, reminders for upload day…"></textarea>
+                </label>
+              </div>
+            </details>
+          </article>
+        </section>
+      </div>
+
+      <footer class="editor-foot">
+        <div class="copy-group" aria-label="Copy for YouTube Studio">
+          <button id="uploadHelperBtn" class="btn btn-small btn-primary" type="button" title="Step-by-step upload with copy buttons">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" aria-hidden="true"><path d="M12 16V6m0 0-3.6 3.6M12 6l3.6 3.6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M4.5 15.5v2.2a2 2 0 0 0 2 2h11a2 2 0 0 0 2-2v-2.2" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+            <span>Upload helper</span>
+          </button>
+          <button id="copyTitleBtn" class="btn btn-small" type="button">Copy title</button>
+          <button id="copyCaptionBtn" class="btn btn-small" type="button">Copy caption</button>
+          <button id="copyTagsBtn" class="btn btn-small" type="button">Copy tags</button>
+          <button id="copyAllBtn" class="btn btn-small" type="button">Copy summary</button>
+        </div>
+        <a id="studioLink" class="btn btn-primary" href="https://studio.youtube.com" target="_blank" rel="noopener">
+          <span>Open YouTube Studio</span>
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" aria-hidden="true"><path d="M8 6h10v10M18 6 6 18" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </a>
+      </footer>
+    </div>
+  </dialog>
+
+  <!-- Choose a channel for a new box -->
+  <dialog id="channelDialog" class="channel-dialog" aria-labelledby="channelHeading">
+    <div class="channel-shell">
+      <header class="channel-dialog-head">
+        <p class="eyebrow eyebrow-small"><span class="eyebrow-dot"></span>New video box</p>
+        <h2 id="channelHeading">Which channel is this video for?</h2>
+        <p class="hint">The box gets that channel's format, category, starter tags and caption templates.</p>
+      </header>
+      <div class="channel-choices" id="channelChoices"></div>
+      <footer class="channel-dialog-foot">
+        <button id="channelSkip" class="link-btn" type="button">Skip — choose inside the box</button>
+        <button id="channelCancel" class="btn btn-small" type="button">Cancel</button>
+      </footer>
+    </div>
+  </dialog>
+
+  <!-- Frame picker -->
+  <dialog id="frameDialog" class="frame-dialog" aria-labelledby="frameHeading">
+    <div class="frame-shell">
+      <header class="frame-head">
+        <div>
+          <p class="eyebrow eyebrow-small"><span class="eyebrow-dot"></span>Thumbnail from clip</p>
+          <h2 id="frameHeading">Pick a frame you like</h2>
+        </div>
+        <button id="frameClose" class="icon-btn" type="button" aria-label="Close frame picker">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
+        </button>
+      </header>
+      <div class="frame-stage">
+        <video id="frameVideo" muted playsinline preload="auto"></video>
+      </div>
+      <div class="frame-controls">
+        <button id="framePlay" class="btn btn-small" type="button" aria-label="Play or pause preview">Play</button>
+        <input id="frameRange" type="range" min="0" max="100" step="0.05" value="0" aria-label="Scrub through the video">
+        <span id="frameTime" class="frame-time">0:00.0</span>
+      </div>
+      <p class="hint" id="frameHint">Scrub to a moment you like. The frame is cropped to 16:9 and saved as a 1280 × 720 JPEG thumbnail.</p>
+      <footer class="frame-foot">
+        <button id="frameCancel" class="btn" type="button">Cancel</button>
+        <button id="frameCapture" class="btn btn-primary" type="button">Use this frame</button>
+      </footer>
+    </div>
+  </dialog>
+
+  <!-- Upload helper: copy each piece, open YouTube Studio, mark uploaded -->
+  <dialog id="uploadDialog" class="upload-dialog" aria-labelledby="uploadHeading">
+    <div class="upload-shell">
+      <header class="upload-head">
+        <div>
+          <p class="eyebrow eyebrow-small"><span class="eyebrow-dot"></span>Upload helper</p>
+          <h2 id="uploadHeading">Upload this video</h2>
+          <p id="uploadSub" class="hint"></p>
+        </div>
+        <button id="uploadClose" class="icon-btn" type="button" aria-label="Close upload helper" title="Close">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
+        </button>
+      </header>
+
+      <section id="uploadAuto" class="upload-auto" hidden>
+        <div class="upload-auto-head">
+          <div>
+            <strong>Automatic upload</strong>
+            <span id="uploadAutoState" class="hint"></span>
+          </div>
+          <button id="uploadAutoBtn" class="btn btn-small btn-primary" type="button">Upload to YouTube</button>
+        </div>
+        <div id="uploadAutoProgress" class="upload-auto-progress" hidden>
+          <div class="progress-track"><div class="progress-bar" id="uploadAutoBar"></div></div>
+          <span id="uploadAutoText" class="hint"></span>
+        </div>
+        <div id="uploadAutoSetup" class="upload-auto-setup" hidden>
+          <span id="uploadAutoSetupText" class="hint"></span>
+          <button id="uploadAutoSetupBtn" class="link-btn" type="button">Open YouTube settings</button>
+        </div>
+        <p id="uploadAutoNote" class="hint"></p>
+      </section>
+
+      <ol id="uploadSteps" class="upload-steps"></ol>
+
+      <footer class="upload-foot">
+        <button id="uploadResetBtn" class="link-btn" type="button">Reset ticks</button>
+        <div class="upload-foot-actions">
+          <button id="uploadCloseBtn" class="btn btn-primary" type="button">Done</button>
+        </div>
+      </footer>
+    </div>
+  </dialog>
+
+  <!-- Automatic upload settings (PC only) -->
+  <dialog id="youtubeDialog" class="youtube-dialog" aria-labelledby="youtubeHeading">
+    <div class="youtube-shell">
+      <header class="youtube-head">
+        <div>
+          <p class="eyebrow eyebrow-small"><span class="eyebrow-dot"></span>Automatic upload</p>
+          <h2 id="youtubeHeading">Connect YouTube</h2>
+          <p class="hint">Upload Board can send a clip, thumbnail, title, caption, tags and schedule to YouTube for you. This is optional — the upload helper works without it.</p>
+        </div>
+        <button id="youtubeClose" class="icon-btn" type="button" aria-label="Close YouTube settings" title="Close">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
+        </button>
+      </header>
+
+      <section class="youtube-section">
+        <h3><span class="step">1</span>Google app keys</h3>
+        <p class="hint">You make a free Google app once, then paste its two keys here. They are saved only on this computer.</p>
+        <details class="youtube-guide">
+          <summary>How to get the keys (step by step)</summary>
+          <ol>
+            <li>Open <a href="https://console.cloud.google.com/" target="_blank" rel="noopener">console.cloud.google.com</a> and create a new project (any name, for example “Upload Board”).</li>
+            <li>In the project, open <strong>APIs &amp; Services → Library</strong>, search for <strong>YouTube Data API v3</strong> and click <strong>Enable</strong>.</li>
+            <li>Open <strong>Google Auth Platform → Audience</strong> (or “OAuth consent screen”). Choose <strong>External</strong>, fill in the app name and your email, and save. Under <strong>Test users</strong>, add the Google account of each channel you want to connect.</li>
+            <li>Open <strong>Google Auth Platform → Clients</strong> (or “Credentials → Create credentials → OAuth client ID”). Application type: <strong>Desktop app</strong>. Create it.</li>
+            <li>Copy the <strong>Client ID</strong> and <strong>Client secret</strong> and paste them below.</li>
+          </ol>
+        </details>
+        <div class="youtube-keys">
+          <label class="field" for="ytClientId">
+            <span class="field-label"><span>Client ID</span></span>
+            <input id="ytClientId" type="text" autocomplete="off" spellcheck="false" placeholder="1234567890-abc.apps.googleusercontent.com">
+          </label>
+          <label class="field" for="ytClientSecret">
+            <span class="field-label"><span>Client secret</span></span>
+            <input id="ytClientSecret" type="password" autocomplete="off" spellcheck="false" placeholder="Paste it here (leave empty to keep the saved one)">
+          </label>
+        </div>
+        <div class="youtube-actions">
+          <button id="ytSaveBtn" class="btn btn-small btn-primary" type="button">Save keys</button>
+          <span id="ytSaveState" class="hint"></span>
+        </div>
+      </section>
+
+      <section class="youtube-section">
+        <h3><span class="step">2</span>Connect each channel</h3>
+        <p class="hint">Each channel has its own Google login. Click Connect, sign in with that channel’s Google account in the browser window that opens, and allow access. Do this once for every channel you want to upload to.</p>
+        <div id="ytChannels" class="yt-channels"></div>
+      </section>
+
+      <p class="hint youtube-note">Google keeps uploads from a new (unaudited) app <strong>private</strong> until you ask Google to review it. The upload still saves you time — just open Studio to publish. Logins in “Testing” mode last about 7 days, then you click Connect again. A new Google app can upload about 6 videos a day.</p>
+
+      <footer class="youtube-foot">
+        <button id="youtubeDoneBtn" class="btn btn-primary" type="button">Done</button>
+      </footer>
+    </div>
+  </dialog>
+
+  <!-- Hidden file inputs -->
+  <input type="file" id="clipInput" accept="video/*,.mp4,.m4v,.mov,.webm,.mkv,.avi,.flv,.3gp,.mts,.m2ts,.wmv,.mpeg,.mpg" hidden>
+  <input type="file" id="thumbInput" accept="image/jpeg,image/png,image/gif,.jpg,.jpeg,.png,.gif" hidden>
+  <input type="file" id="captionsInput" accept=".srt,.vtt,.txt,text/vtt,application/x-subrip,text/plain" hidden>
+
+  <div id="toasts" class="toasts" aria-live="polite" aria-atomic="false"></div>
+
+  <script src="/static/app.js" defer></script>
+</body>
+</html>
